@@ -1,0 +1,373 @@
+mqtt:
+  enabled: true
+  host: 192.168.1.8  # The IP address of your MQTT broker
+  port: 1883
+  user: mqtt_frigate
+  password: potato123
+  topic_prefix: frigate
+  client_id: frigate
+
+
+go2rtc:
+  streams:
+    driveway:
+      - rtsp://admin:potato%5E12@192.168.1.117:554/Streaming/Channels/102
+    driveway_main:
+      - rtsp://admin:potato%5E12@192.168.1.117:554/Streaming/Channels/101
+      - ffmpeg:driveway#audio=copy
+    door:
+      - rtsp://admin:potato%5E12@192.168.1.114:554/Streaming/Channels/102
+    door_main:
+      - rtsp://admin:potato%5E12@192.168.1.114:554/Streaming/Channels/101
+      - ffmpeg:door#audio=copy
+    south_side:
+      - rtsp://admin:potato%5E12@192.168.1.118:554/Streaming/Channels/102
+    south_side_main:
+      - rtsp://admin:potato%5E12@192.168.1.118:554/Streaming/Channels/101
+      - ffmpeg:south_side#audio=copy
+    portico:
+      - rtsp://admin:potato%5E12@192.168.1.116:554/Streaming/Channels/102
+    portico_main:
+      - rtsp://admin:potato%5E12@192.168.1.116:554/Streaming/Channels/101
+      - ffmpeg:portico#audio=copy
+    west-side-gate:
+      - rtsp://admin:potato%5E12@192.168.1.113:554/Streaming/Channels/102
+    west-side-gate_main:
+      - rtsp://admin:potato%5E12@192.168.1.113:554/Streaming/Channels/101
+      - ffmpeg:west-side-gate#audio=copy
+    entrance-stair:
+      - rtsp://admin:potato%5E12@192.168.1.119:554/Streaming/Channels/102
+    entrance-stair_main:
+      - rtsp://admin:potato%5E12@192.168.1.119:554/Streaming/Channels/101
+      - ffmpeg:entrance-stair#audio=copy
+    kitchen-door:
+      - rtsp://admin:potato%5E12@192.168.1.115:554/Streaming/Channels/102
+    kitchen-door_main:
+      - rtsp://admin:potato%5E12@192.168.1.115:554/Streaming/Channels/101
+      - ffmpeg:kitchen-door#audio=copy
+    north-side:
+      - rtsp://admin:potato%5E12@192.168.1.112:554/Streaming/Channels/102
+    north-side_main:
+      - rtsp://admin:potato%5E12@192.168.1.112:554/Streaming/Channels/101
+      - ffmpeg:north-side#audio=copy
+    corner:
+      - rtsp://admin:potato%5E12@192.168.1.130:554/Streaming/Channels/102
+    corner_main:
+      - rtsp://admin:potato%5E12@192.168.1.130:554/Streaming/Channels/101
+      - ffmpeg:north-side#audio=copy
+    corner-deck:
+      - rtsp://admin:potato%5E12@192.168.1.124:554/Streaming/Channels/102
+    corner-deck_main:
+      - rtsp://admin:potato%5E12@192.168.1.124:554/Streaming/Channels/101
+      - ffmpeg:corner-deck#audio=copy
+
+
+
+
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+ffmpeg:
+  hwaccel_args:
+    - -hwaccel
+    - vaapi
+    - -hwaccel_device
+    - /dev/dri/renderD129
+    - -hwaccel_output_format
+    - yuv420p
+
+cameras:
+  driveway:
+    enabled: true
+    ffmpeg:
+      apple_compatibility: true
+      inputs:
+        - path: rtsp://127.0.0.1:8554/driveway
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/driveway_main
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+
+    objects:
+      track:
+        - person
+        - face
+        - car
+        - bus
+        - bicycle
+        - motorcycle
+
+    face_recognition:
+    # Optional: Enable face recognition (default: shown below)
+      enabled: true
+
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+          mode: all
+      detections:
+        retain:
+          days: 3
+
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+
+    motion:
+      mask: 0.001,0.376,0.281,0.147,0.283,0,0.002,0
+
+  door:
+    enabled: true
+    ffmpeg:
+      apple_compatibility: true
+      inputs:
+        - path: rtsp://127.0.0.1:8554/door
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/door_main
+          roles:
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+      detections:
+        retain:
+          days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+        
+  south_side:
+    enabled: true
+    ffmpeg:
+      apple_compatibility: true
+      inputs:
+        - path: rtsp://127.0.0.1:8554/south_side
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/south_side_main
+          roles:
+            - record
+
+
+
+  entrance-stair:
+    enabled: true
+    ffmpeg:
+      apple_compatibility: true
+    
+      inputs:
+        - path: rtsp://127.0.0.1:8554/entrance-stair
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/entrance-stair_main
+          roles:
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+      detections:
+        retain:
+          days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+
+        
+  portico:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/portico
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/portico_main
+          roles:
+            - record
+    detect:
+      enabled: false
+
+
+  west-side-gate:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/west-side-gate
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/west-side-gate_main
+          roles:
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+      detections:
+        retain:
+          days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+
+
+  kitchen-door:
+    enabled: true
+    ffmpeg:
+        inputs:
+          - path: rtsp://127.0.0.1:8554/kitchen-door
+            roles:
+              - detect
+          - path: rtsp://127.0.0.1:8554/kitchen-door_main
+            roles:
+              - record
+    record:
+      enabled: true
+      continuous:
+        days: 1
+
+    detect:
+      enabled: false
+
+
+  north-side:
+    enabled: true
+    ffmpeg:
+        inputs:
+          - path: rtsp://127.0.0.1:8554/north-side
+            roles:
+              - detect
+          - path: rtsp://127.0.0.1:8554/north-side_main
+            roles:
+              - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+      detections:
+        retain:
+          days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+  
+  corner:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/corner
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/corner_main
+          roles:
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+
+  corner-deck:
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/corner-deck
+          roles:
+            - detect
+        - path: rtsp://127.0.0.1:8554/corner-deck_main
+          roles:
+            - record
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+    record:
+      enabled: true
+      continuous:
+        days: 1
+      alerts:
+        retain:
+          days: 3
+      detections:
+        retain:
+          days: 3
+    snapshots:
+      enabled: true
+      retain:
+        default: 30
+
+auth:
+  reset_admin_password: false
+
+
+
+version: 0.17-0
+semantic_search:
+  enabled: true
+  model_size: large
+face_recognition:
+  enabled: true
+  model_size: small
+lpr:
+  enabled: true
+classification:
+  bird:
+    enabled: false
